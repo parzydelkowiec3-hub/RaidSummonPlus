@@ -1952,7 +1952,12 @@ function RaidSummonPlus_AttemptNextSummon()
     
     -- We assume the top player (List1) is the next target since the previous one was removed
     local button = getglobal("RaidSummonPlus_NameList1")
-    if button and button:IsVisible() then
+    if button then
+        -- Ensure the frame is visible so the user sees what's happening
+        if RaidSummonPlus_RequestFrame and not RaidSummonPlus_RequestFrame:IsVisible() then
+            ShowUIPanel(RaidSummonPlus_RequestFrame)
+        end
+
         if RaidSummonPlusOptions and RaidSummonPlusOptions.debug then
             DEFAULT_CHAT_FRAME:AddMessage("|cff9482c9RaidSummonPlus|r : Auto-summoning next player...")
         end
