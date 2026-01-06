@@ -62,6 +62,7 @@ function RaidSummonPlus_EventFrame_OnLoad()
     this:RegisterEvent("CHAT_MSG_WHISPER")
     this:RegisterEvent("CHAT_MSG_SPELL_FAILED_LOCALPLAYER")
     this:RegisterEvent("SPELLCAST_START")
+    this:RegisterEvent("SPELLCAST_CHANNEL_STOP")
     
     -- Add detection for other warlocks casting Ritual of Summoning
     this:RegisterEvent("CHAT_MSG_SPELL_FRIENDLYPLAYER_BUFF")
@@ -1038,8 +1039,10 @@ elseif event == "CHAT_MSG_SPELL_FRIENDLYPLAYER_BUFF" then
                         end
                         
                         -- If we reach here, no failure was detected, so the summon seems successful
+                        -- If we reach here, no failure was detected, so the summon seems successful
                         SUMMON_PENDING = false
                         SUMMON_TIMER = nil
+                        RaidSummonPlus_IsChannelingSummon = true -- Flag that we are successfully channeling
                         
                         -- Send the messages using selected channels
                         if RaidSummonPlusOptions.announceSummon and SUMMON_MESSAGES.raid and SUMMON_MESSAGES.raid ~= "" then
@@ -1132,6 +1135,14 @@ elseif event == "CHAT_MSG_SPELL_FRIENDLYPLAYER_BUFF" then
         -- Handle player resurrection (soulstone used)
         if RaidSummonPlusSoulstone_OnPlayerAlive then
             RaidSummonPlusSoulstone_OnPlayerAlive()
+        end
+    elseif event == "SPELLCAST_CHANNEL_STOP" then
+        if RaidSummonPlus_IsChannelingSummon then
+            RaidSummonPlus_IsChannelingSummon = false
+            -- Attempt to auto-summon next player if option is enabled
+            if RaidSummonPlusOptions and RaidSummonPlusOptions.autoSummon then
+                RaidSummonPlus_ScheduleAutoSummon()
+            end
         end
     end
 end
@@ -1334,10 +1345,8 @@ function RaidSummonPlus_NameListButton_OnClick(button)
                 RaidSummonPlus_UpdateList()
                 SUMMON_TARGET = nil
                 
-                -- Attempt to auto-summon next player if option is enabled
-                if RaidSummonPlusOptions and RaidSummonPlusOptions.autoSummon then
-                    RaidSummonPlus_ScheduleAutoSummon()
-                end
+                -- Flag that we are successfully channeling, wait for channel stop to auto-summon
+                RaidSummonPlus_IsChannelingSummon = true
             end
             
             -- Register our function to run on each frame update until the check is complete
