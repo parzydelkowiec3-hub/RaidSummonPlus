@@ -369,7 +369,12 @@ function RaidSummonPlusOptions_OnShow()
             end
             
             -- MISCELLANEOUS SECTION
-            optionCheckboxes.rangeCheck = createCheckboxOption(contentArea, "RangeCheck", "Auto-remove players in range (40 yd)", SECTION3_START, nil)
+            optionCheckboxes.autoSummon = createCheckboxOption(contentArea, "AutoSummon", "Auto-summon next player (2s delay)", SECTION3_START, nil)
+            if optionCheckboxes.autoSummon then
+                optionCheckboxes.autoSummon:SetScript("OnClick", RaidSummonPlusOptions_AutoSummonToggle)
+            end
+
+            optionCheckboxes.rangeCheck = createCheckboxOption(contentArea, "RangeCheck", "Auto-remove players in range (40 yd)", 0, optionCheckboxes.autoSummon)
             if optionCheckboxes.rangeCheck then
                 optionCheckboxes.rangeCheck:SetScript("OnClick", RaidSummonPlusOptions_RangeCheckToggle)
             end
@@ -410,9 +415,9 @@ function RaidSummonPlusOptions_OnShow()
                 end
 
                 -- Anchor the first Misc control under its header using the SAME top-to-top spacing as Summon
-                if optionCheckboxes.rangeCheck and headerMisc then
-                    optionCheckboxes.rangeCheck:ClearAllPoints()
-                    optionCheckboxes.rangeCheck:SetPoint("TOPLEFT", headerMisc, "TOPLEFT", 12, -HEADER_TO_OPTION_SPACING)
+                if optionCheckboxes.autoSummon and headerMisc then
+                    optionCheckboxes.autoSummon:ClearAllPoints()
+                    optionCheckboxes.autoSummon:SetPoint("TOPLEFT", headerMisc, "TOPLEFT", 12, -HEADER_TO_OPTION_SPACING)
                 end
             end
         end
@@ -464,9 +469,9 @@ function RaidSummonPlusOptions_OnShow()
                 end
             end
     
-            if optionCheckboxes.rangeCheck and headerMisc then
-                optionCheckboxes.rangeCheck:ClearAllPoints()
-                optionCheckboxes.rangeCheck:SetPoint("TOPLEFT", headerMisc, "TOPLEFT", 12, -spacingTop)
+            if optionCheckboxes.autoSummon and headerMisc then
+                optionCheckboxes.autoSummon:ClearAllPoints()
+                optionCheckboxes.autoSummon:SetPoint("TOPLEFT", headerMisc, "TOPLEFT", 12, -spacingTop)
             end
         end
     end
@@ -526,6 +531,9 @@ function RaidSummonPlusOptions_OnShow()
 
     -- Cross-addon compatibility is always enabled
     RaidSummonPlus_CrossAddonCompatibility = true
+    if RaidSummonPlusOptions["autoSummon"] == nil then
+        RaidSummonPlusOptions["autoSummon"] = false  -- Default to disabled
+    end
     if RaidSummonPlusOptions["rangeCheck"] == nil then
         RaidSummonPlusOptions["rangeCheck"] = false  -- Default to disabled
     end
@@ -588,6 +596,10 @@ function RaidSummonPlusOptions_OnShow()
         optionCheckboxes.ritualChannelYell:SetChecked(RaidSummonPlusOptions["ritualChannelYell"])
     end
 
+    if optionCheckboxes.autoSummon then
+        optionCheckboxes.autoSummon:SetChecked(RaidSummonPlusOptions["autoSummon"])
+    end
+
 
     if optionCheckboxes.rangeCheck then
         optionCheckboxes.rangeCheck:SetChecked(RaidSummonPlusOptions["rangeCheck"])
@@ -626,6 +638,7 @@ function RaidSummonPlusOptions_OnShow()
             -- Single checkboxes with text
             considerWidth(checkboxTotalWidth(optionCheckboxes.announceSummon))
             considerWidth(checkboxTotalWidth(optionCheckboxes.whisper))
+            considerWidth(checkboxTotalWidth(optionCheckboxes.autoSummon))
             considerWidth(checkboxTotalWidth(optionCheckboxes.rangeCheck))
 
             -- Inline channel rows can exceed edit box width
@@ -1005,6 +1018,12 @@ function RaidSummonPlusOptions_RangeCheckToggle()
     RaidSummonPlusOptions["rangeCheck"] = not RaidSummonPlusOptions["rangeCheck"]
     local status = RaidSummonPlusOptions["rangeCheck"] and "|cff00ff00enabled|r" or "|cffff0000disabled|r"
     RaidSummonPlusOptions_DebugMessage("auto-remove players in range: " .. status)
+end
+
+function RaidSummonPlusOptions_AutoSummonToggle()
+    RaidSummonPlusOptions["autoSummon"] = not RaidSummonPlusOptions["autoSummon"]
+    local status = RaidSummonPlusOptions["autoSummon"] and "|cff00ff00enabled|r" or "|cffff0000disabled|r"
+    RaidSummonPlusOptions_DebugMessage("auto-summon next player: " .. status)
 end
 
 

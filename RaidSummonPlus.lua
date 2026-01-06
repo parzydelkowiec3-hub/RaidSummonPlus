@@ -38,6 +38,7 @@ local RaidSummonPlusOptions_DefaultSettings = {
     shards  = true,
     debug   = false,
     ritual  = true,    -- New option for Ritual of Souls announcements, on by default
+    autoSummon = false, -- New option for auto-summon next player, off by default
     rangeCheck = false, -- New option for auto-removing players in range, off by default
     frameX  = nil,     -- Position coordinates
     frameY  = nil,     -- Position coordinates
@@ -1332,6 +1333,11 @@ function RaidSummonPlus_NameListButton_OnClick(button)
                 
                 RaidSummonPlus_UpdateList()
                 SUMMON_TARGET = nil
+                
+                -- Attempt to auto-summon next player if option is enabled
+                if RaidSummonPlusOptions and RaidSummonPlusOptions.autoSummon then
+                    RaidSummonPlus_ScheduleAutoSummon()
+                end
             end
             
             -- Register our function to run on each frame update until the check is complete
@@ -1897,4 +1903,56 @@ function RaidSummonPlus_CreateSummonMessage(targetName, shardCount)
     end
     
     return message, whisper_message, customChannel
+end
+
+-- Schedule an auto-summon attempt after a short delay
+function RaidSummonPlus_ScheduleAutoSummon()
+    if not RaidSummonPlus_AutoSummonFrame then
+        RaidSummonPlus_AutoSummonFrame = CreateFrame("Frame")
+        RaidSummonPlus_AutoSummonFrame:Hide()
+    end
+    
+    if RaidSummonPlusOptions and RaidSummonPlusOptions.debug then
+        DEFAULT_CHAT_FRAME:AddMessage("|cff9482c9RaidSummonPlus|r : Scheduling auto-summon in 2.0 seconds...")
+    end
+    
+    RaidSummonPlus_AutoSummonFrame.timer = 2.0
+    RaidSummonPlus_AutoSummonFrame:SetScript("OnUpdate", function() 
+        this.timer = this.timer - arg1
+        if this.timer <= 0 then
+            this:SetScript("OnUpdate", nil)
+            RaidSummonPlus_AutoSummonFrame:Hide()
+            RaidSummonPlus_AttemptNextSummon()
+        end
+    end)
+    RaidSummonPlus_AutoSummonFrame:Show()
+end
+
+-- Attempt to summon the next player in the list
+function RaidSummonPlus_AttemptNextSummon()
+    -- Only proceed if we have a list and aren't already summoning
+    if SUMMON_PENDING then return end
+    
+    -- Check if we have any players to summon
+    if not RaidSummonPlus_BrowseDB or table.getn(RaidSummonPlus_BrowseDB) == 0 then
+        if RaidSummonPlusOptions and RaidSummonPlusOptions.debug then
+            DEFAULT_CHAT_FRAME:AddMessage("|cff9482c9RaidSummonPlus|r : Auto-summon aborted - list empty")
+        end
+        return
+    end
+    
+    -- We assume the top player (List1) is the next target since the previous one was removed
+    local button = getglobal("RaidSummonPlus_NameList1")
+    if button and button:IsVisible() then
+        if RaidSummonPlusOptions and RaidSummonPlusOptions.debug then
+            DEFAULT_CHAT_FRAME:AddMessage("|cff9482c9RaidSummonPlus|r : Auto-summoning next player...")
+        end
+        
+        -- Simulate a click on the first button to reuse all validation logic (shards, range, evil twin, etc.)
+        -- We must temporarily set 'this' to the button for the OnClick handler to work
+        local oldThis = this
+        this = button
+        RaidSummonPlus_NameListButton_OnClick("LeftButton")
+        this = oldThis
+    end
 end
