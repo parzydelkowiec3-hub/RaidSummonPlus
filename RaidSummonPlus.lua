@@ -1714,18 +1714,26 @@ function RaidSummonPlus_GetRaidMembers()
     end
 end
 
+-- Helper function to extract name from item link
+function ItemLinkToName(link)
+	if ( link ) then
+    	local _, _, name = string.find(link, "|h%[(.-)%]|h");
+    	if ( name ) then
+    		return name;
+    	end
+    	return link;
+	end
+end
+
 -- FindItem function from SuperMacro to get the total number of Soul Shards
 function FindItem(item)
 	if (not item) then return end
-	local itemName = GetItemInfo(item)
-	if not itemName then return end
-	item = string.lower(itemName)
+	item = string.lower(ItemLinkToName(item))
 	local link
 	for i = 1,23 do
        link = GetInventoryItemLink("player",i)
        if (link) then
-           local linkItemName = GetItemInfo(link)
-           if linkItemName and (item == string.lower(linkItemName)) then
+           if (item == string.lower(ItemLinkToName(link))) then
                 return i, nil, GetInventoryItemTexture('player', i), GetInventoryItemCount('player', i)
            end
        end
